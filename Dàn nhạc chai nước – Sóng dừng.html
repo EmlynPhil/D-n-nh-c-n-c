@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dàn nhạc chai nước – Sóng dừng</title>
+<style>
+:root{--bg:#fafaf7;--fg:#1c1c1a;--mut:#6b6b66;--card:#fff;--line:#ddd9cf;--ac:#1f6feb;--wat:#4aa8e8;--ok:#1a7f37;--bad:#c0392b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161615;--fg:#eeeee9;--mut:#9a9a93;--card:#222220;--line:#3a3a36;--ac:#6ea8ff;--wat:#3b86c4;--ok:#4cc26a;--bad:#ff7b6b}}
+:root[data-theme="dark"]{--bg:#161615;--fg:#eeeee9;--mut:#9a9a93;--card:#222220;--line:#3a3a36;--ac:#6ea8ff;--wat:#3b86c4;--ok:#4cc26a;--bad:#ff7b6b}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:560px;margin:0 auto;padding:16px}
+h1{font-size:20px;margin:0 0 2px}h2{font-size:15px;margin:0 0 8px}
+.sub{color:var(--mut);font-size:13px;margin-bottom:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+.row{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:14px}
+.row label{flex:0 0 118px}.row input[type=range]{flex:1}.row b{flex:0 0 58px;text-align:right}
+svg{width:100%;height:auto;display:block}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:14px}
+.grid div{background:var(--bg);border-radius:8px;padding:6px 8px}.grid span{color:var(--mut);font-size:12px;display:block}
+button{font:inherit;background:var(--ac);color:#fff;border:0;border-radius:8px;padding:8px 12px;margin:4px 4px 0 0;cursor:pointer}
+button.g{background:var(--bg);color:var(--fg);border:1px solid var(--line)}
+#msg{margin-top:8px;font-size:14px;min-height:20px}
+.ov{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:5px 6px;border-bottom:1px solid var(--line);text-align:center}
+</style>
+</head>
+<body>
+<main>
+<h1>🍾 Dàn nhạc chai nước</h1>
+<div class="sub">Sóng dừng trong cột khí: đầu mặt nước là nút, đầu miệng chai là bụng. f₁ = v / 4(L + e)</div>
+
+<div class="card">
+<svg id="sv" viewBox="0 0 300 250" aria-label="Chai nước và sóng dừng"></svg>
+<div class="row"><label>Chiều cao chai H</label><input id="H" type="range" min="15" max="45" value="35" step="0.5"><b id="Hv"></b></div>
+<div class="row"><label>Mực nước h</label><input id="h" type="range" min="0" max="33" value="10" step="0.1"><b id="hv"></b></div>
+<div class="row"><label>Nhiệt độ T</label><input id="T" type="range" min="0" max="40" value="25" step="1"><b id="Tv"></b></div>
+<div class="row"><label>Đường kính d</label><input id="d" type="range" min="2" max="8" value="3" step="0.5"><b id="dv"></b></div>
+<div class="row"><label><input id="c" type="checkbox" checked> Hiệu chỉnh đầu mở e = 0,3d</label></div>
+</div>
+
+<div class="card">
+<h2>Kết quả</h2>
+<div class="grid" id="out"></div>
+<button id="play">🔊 Phát âm</button>
+</div>
+
+<div class="card">
+<h2>Cả lớp dự đoán → chạy mô phỏng</h2>
+<div style="font-size:14px">Nếu đổ thêm 2 cm nước, âm sẽ thế nào?</div>
+<button class="g" data-g="up">Cao hơn</button><button class="g" data-g="down">Thấp hơn</button>
+<div id="msg"></div>
+</div>
+
+<div class="card">
+<h2>🎼 Khuông nhạc chạy bằng mô hình</h2>
+<svg id="st" viewBox="0 0 380 190" aria-label="Khuông nhạc và dàn chai"></svg>
+<div id="ninfo" style="font-size:14px;min-height:40px">Chạm vào nốt hoặc chai để chơi. Mực nước tính từ f = v / 4(L + e).</div>
+<div class="row"><select id="song" style="font:inherit;flex:1;padding:6px;border-radius:8px;background:var(--bg);color:var(--fg);border:1px solid var(--line)"><option value="sc">Thang âm Do4 → Do6 (tất cả nốt)</option><option value="tw">Ngôi sao nhỏ</option><option value="hb">Chúc mừng sinh nhật</option></select></div>
+<div class="row"><label>Tốc độ</label><input id="bpm" type="range" min="60" max="180" value="100"><b id="bpv">100</b></div>
+<button id="go">▶ Chạy bản nhạc</button>
+</div>
+
+<div class="card ov">
+<h2>Chỉnh dàn nhạc: mực nước cho từng nốt</h2>
+<table id="notes"></table>
+</div>
+<div class="sub">Mô hình ống một đầu kín, bỏ qua hiệu ứng cổ chai (Helmholtz). Sai số thực tế: cổ chai, nhiệt độ, cách thổi.</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const N=["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+const NOTES=[["Do",261.63],["Re",293.66],["Mi",329.63],["Fa",349.23],["Sol",392],["La",440],["Si",493.88],["Do'",523.25]];
+let ac=null,phase=0,P={};
+function read(){
+  P={H:+$("H").value,h:+$("h").value,T:+$("T").value,d:+$("d").value,c:$("c").checked};
+  $("h").max=P.H-2; if(P.h>P.H-2){P.h=P.H-2;$("h").value=P.h}
+  P.v=331+0.6*P.T; P.e=P.c?0.3*P.d:0; P.L=P.H-P.h; P.Le=P.L+P.e;
+  P.f=P.v*100/(4*P.Le);
+}
+function name(f){const m=Math.round(69+12*Math.log2(f/440));return N[((m%12)+12)%12]+(Math.floor(m/12)-1)}
+function ui(){
+  read();
+  $("Hv").textContent=P.H+" cm";$("hv").textContent=P.h+" cm";$("Tv").textContent=P.T+" °C";$("dv").textContent=P.d+" cm";
+  const o=[["Tốc độ âm v",P.v.toFixed(1)+" m/s"],["Cột khí L + e",P.Le.toFixed(1)+" cm"],
+   ["Tần số f₁",P.f.toFixed(0)+" Hz ("+name(P.f)+")"],["Bước sóng λ₁ = 4(L+e)",(4*P.Le).toFixed(1)+" cm"],
+   ["Hoạ âm bậc 3 (3f₁)",(3*P.f).toFixed(0)+" Hz"],["Hoạ âm bậc 5 (5f₁)",(5*P.f).toFixed(0)+" Hz"]];
+  $("out").innerHTML=o.map(x=>"<div><span>"+x[0]+"</span>"+x[1]+"</div>").join("");
+  let t="<tr><th>Nốt</th><th>f (Hz)</th><th>Mực nước h</th><th></th></tr>";
+  NOTES.forEach((n,i)=>{const L=P.v*100/(4*n[1])-P.e,h=P.H-L,ok=h>=0&&h<=P.H-2;
+    t+="<tr><td>"+n[0]+"</td><td>"+n[1].toFixed(0)+"</td><td>"+(ok?h.toFixed(1)+" cm":"ngoài tầm")+"</td><td>"+(ok?"<button class='g' data-n='"+i+"'>▶</button>":"")+"</td></tr>"});
+  $("notes").innerHTML=t;
+}
+function draw(){
+  const s=200/P.H,top=25,bot=top+200,cx=150,w=44,wy=bot-P.h*s,k=Math.PI/(2*P.Le);
+  let g='<rect x="'+(cx-w)+'" y="'+top+'" width="'+2*w+'" height="200" rx="10" fill="none" stroke="var(--mut)" stroke-width="2"/>';
+  g+='<rect x="'+(cx-w+1)+'" y="'+wy+'" width="'+(2*w-2)+'" height="'+(bot-wy-1)+'" rx="9" fill="var(--wat)" opacity=".55"/>';
+  const a=34*Math.cos(phase);let p1="",p2="";
+  for(let y=wy;y>=top;y-=3){const x=(wy-y)/s,A=a*Math.sin(k*x);p1+=(p1?"L":"M")+(cx+A)+" "+y;p2+=(p2?"L":"M")+(cx-A)+" "+y}
+  g+='<path d="'+p1+'" stroke="var(--ac)" stroke-width="2.5" fill="none"/><path d="'+p2+'" stroke="var(--ac)" stroke-width="2.5" fill="none" opacity=".55"/>';
+  g+='<text x="'+(cx+w+8)+'" y="'+(wy+4)+'" font-size="12" fill="var(--fg)">N (nút)</text>';
+  g+='<text x="'+(cx+w+8)+'" y="'+(top+4)+'" font-size="12" fill="var(--fg)">B (bụng)</text>';
+  g+='<text x="8" y="'+((top+wy)/2)+'" font-size="12" fill="var(--fg)">L</text><line x1="22" y1="'+top+'" x2="22" y2="'+wy+'" stroke="var(--mut)"/>';
+  $("sv").innerHTML=g;
+}
+function loop(){phase+=0.12;draw();requestAnimationFrame(loop)}
+function tone(f){
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+  const g=ac.createGain(),t=ac.currentTime;g.connect(ac.destination);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.25,t+.05);g.gain.exponentialRampToValueAtTime(.001,t+1.6);
+  [[1,1],[3,.25],[5,.08]].forEach(([m,a])=>{const o=ac.createOscillator(),q=ac.createGain();o.frequency.value=f*m;q.gain.value=a;o.connect(q);q.connect(g);o.start(t);o.stop(t+1.7)})}catch(e){}
+}
+["H","h","T","d","c"].forEach(i=>$(i).addEventListener("input",ui));
+$("play").onclick=()=>tone(P.f);
+$("notes").addEventListener("click",e=>{const n=e.target.dataset.n;if(n==null)return;const[ ,f]=NOTES[n];P.h=+(P.H-(P.v*100/(4*f)-P.e)).toFixed(1);$("h").value=P.h;ui();tone(f)});
+document.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>{
+  read();const f0=P.f;if(P.h+2>P.H-2){$("msg").textContent="Chai đã gần đầy, hãy giảm mực nước trước.";return}
+  $("h").value=P.h+2;ui();const up=P.f>f0,right=(b.dataset.g==="up")===up;
+  $("msg").innerHTML=(right?"<b style='color:var(--ok)'>Đúng!</b> ":"<b style='color:var(--bad)'>Chưa đúng.</b> ")+"Nước dâng → L giảm → λ giảm → f "+(up?"tăng":"giảm")+" ("+f0.toFixed(0)+" → "+P.f.toFixed(0)+" Hz).";tone(P.f)});
+const SOL=["Do","Re","Mi","Fa","Sol","La","Si"],SEM=[0,2,4,5,7,9,11],NAT=[];
+for(let i=0;i<15;i++){const o=Math.floor(i/7),k=i%7,m=60+12*o+SEM[k];NAT.push({n:SOL[k],oc:4+o,f:440*Math.pow(2,(m-69)/12)})}
+const SONGS={sc:NAT.map((_,i)=>[i,1]),
+tw:[[0,1],[0,1],[4,1],[4,1],[5,1],[5,1],[4,2],[3,1],[3,1],[2,1],[2,1],[1,1],[1,1],[0,2]],
+hb:[[4,.75],[4,.25],[5,1],[4,1],[7,1],[6,2],[4,.75],[4,.25],[5,1],[4,1],[8,1],[7,2],[4,.75],[4,.25],[11,1],[9,1],[7,1],[6,1],[5,2],[10,.75],[10,.25],[9,1],[7,1],[8,1],[7,2]]};
+let act=-1,busy=false,timer=null;
+function hFor(f){read();return P.H-(P.v*100/(4*f)-P.e)}
+function inR(h){return h>=0&&h<=P.H-2}
+function drawStaff(){
+ read();let s='<g stroke="var(--mut)" stroke-width="1">';
+ for(let y=40;y<=80;y+=10)s+='<line x1="8" x2="372" y1="'+y+'" y2="'+y+'"/>';
+ s+='</g><text x="10" y="80" font-size="48" fill="var(--fg)">𝄞</text>';
+ NAT.forEach((o,i)=>{
+  const x=60+i*21,y=90-5*i,h=hFor(o.f),ok=inR(h),a=i===act,col=a?'var(--ac)':'var(--fg)',op=ok?1:.3;o.h=h;
+  let g='<g opacity="'+op+'">';
+  [90,30,20].forEach(l=>{if((l===90&&y>=90)||(l===30&&y<=30)||(l===20&&y<=20))g+='<line x1="'+(x-9)+'" x2="'+(x+9)+'" y1="'+l+'" y2="'+l+'" stroke="var(--mut)"/>'});
+  g+='<ellipse cx="'+x+'" cy="'+y+'" rx="5.2" ry="3.8" fill="'+col+'"/>';
+  g+=y>=60?'<line x1="'+(x+4.8)+'" y1="'+y+'" x2="'+(x+4.8)+'" y2="'+(y-24)+'" stroke="'+col+'"/>':'<line x1="'+(x-4.8)+'" y1="'+y+'" x2="'+(x-4.8)+'" y2="'+(y+24)+'" stroke="'+col+'"/>';
+  g+='<text x="'+x+'" y="128" font-size="8" text-anchor="middle" fill="var(--fg)">'+o.n+o.oc+'</text>';
+  const wh=Math.max(0,Math.min(46,46*h/P.H));
+  g+='<rect x="'+(x-7)+'" y="138" width="14" height="46" rx="3" fill="none" stroke="'+(a?'var(--ac)':'var(--mut)')+'" stroke-width="'+(a?2:1)+'"/>';
+  g+='<rect x="'+(x-6)+'" y="'+(184-wh)+'" width="12" height="'+wh+'" fill="var(--wat)" opacity=".6"/></g>';
+  s+=g+'<rect data-i="'+i+'" x="'+(x-10)+'" y="5" width="20" height="182" fill="transparent" style="cursor:pointer"/>';
+ });
+ $("st").innerHTML=s;
+}
+function toneD(f,d){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const g=ac.createGain(),t=ac.currentTime;g.connect(ac.destination);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.25,t+.04);g.gain.exponentialRampToValueAtTime(.001,t+d);[[1,1],[3,.25],[5,.08]].forEach(([m,a])=>{const o=ac.createOscillator(),q=ac.createGain();o.frequency.value=f*m;q.gain.value=a;o.connect(q);q.connect(g);o.start(t);o.stop(t+d+.05)})}catch(e){}}
+function playNote(i,d){
+ const o=NAT[i],h=hFor(o.f);act=i;
+ if(!inR(h)){$("ninfo").innerHTML="<b>"+o.n+o.oc+"</b> ngoài tầm (cần h = "+h.toFixed(1)+" cm). Hãy đổi H, d hoặc T.";drawStaff();return}
+ $("h").value=h;ui();
+ toneD(P.f,d);
+ $("ninfo").innerHTML="<b>"+o.n+o.oc+"</b> · "+o.f.toFixed(1)+" Hz<br>h = "+P.h.toFixed(1)+" cm · L + e = "+P.Le.toFixed(1)+" cm · λ = "+(4*P.Le).toFixed(1)+" cm · f mô hình = "+P.f.toFixed(1)+" Hz";
+ drawStaff();
+}
+function stopSong(){busy=false;clearTimeout(timer);$("go").textContent="▶ Chạy bản nhạc"}
+function runSong(){
+ if(busy){stopSong();return}
+ const seq=SONGS[$("song").value],beat=60000/(+$("bpm").value);let k=0;busy=true;$("go").textContent="⏹ Dừng";
+ (function nx(){if(!busy||k>=seq.length){stopSong();return}const[i,b]=seq[k++];playNote(i,b*beat*1.3/1000);timer=setTimeout(nx,b*beat)})();
+}
+$("go").onclick=runSong;
+$("bpm").addEventListener("input",()=>$("bpv").textContent=$("bpm").value);
+$("st").addEventListener("click",e=>{const i=e.target.dataset.i;if(i==null)return;stopSong();playNote(+i,1.5)});
+["H","T","d","c"].forEach(i=>$(i).addEventListener("input",drawStaff));
+ui();loop();drawStaff();
+</script>
+</body>
+</html>
+
